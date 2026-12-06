@@ -58,9 +58,16 @@ jobs:
     needs: ci-sdk-python
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request'
-    
+    # Dependabot and fork pull requests run without access to repository secrets, so the
+    # dispatch below would fail on an empty token and leave a red check on every
+    # dependency-bump PR. ci-sdk-python is the validation that matters for those; skip the
+    # dispatch when the secrets are not readable instead of failing the job.
+    env:
+      HAS_DISPATCH_SECRETS: ${{ secrets.WORKFLOW_PAT != '' && secrets.DOWNSTREAM_REPO != '' }}
+
     steps:
       - name: Trigger downstream workflow
+        if: env.HAS_DISPATCH_SECRETS == 'true'
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.WORKFLOW_PAT }}
